@@ -9,7 +9,6 @@ import {
 import {
   createComboNumberColumn,
   handleComboCellKeyDown,
-  type ComboNumberIcons,
   type ComboValue,
 } from './comboNumberColumn';
 
@@ -24,7 +23,7 @@ const initialRows: Row[] = [
   { id: 3, name: 'Item C', quantity: null, hours: null },
 ];
 
-const makeColumns = (icons?: ComboNumberIcons): GridColDef<Row>[] => [
+const columns: GridColDef<Row>[] = [
   { field: 'name', headerName: 'Name', width: 160 },
   {
     // Existing stock number column, for side-by-side comparison
@@ -42,20 +41,16 @@ const makeColumns = (icons?: ComboNumberIcons): GridColDef<Row>[] => [
       options: HOURS_OPTIONS,
       // allowDecimals: true,
       // icons: { view: EditIcon }, // defaults: ExpandMore (closed) / ExpandLess (open)
-      icons,
     },
   ),
 ];
 
 export interface ComboNumberDemoProps {
   onRowCommit?: (row: Row) => void;
-  /** Custom caret icons for the Hours column. */
-  hoursIcons?: ComboNumberIcons;
 }
 
-export default function ComboNumberDemo({ onRowCommit, hoursIcons }: ComboNumberDemoProps) {
+export default function ComboNumberDemo({ onRowCommit }: ComboNumberDemoProps) {
   const apiRef = useGridApiRef();
-  const columns = React.useMemo(() => makeColumns(hoursIcons), [hoursIcons]);
   // Same shape as an existing grid-level handler: the combo call goes first.
   const onCellKeyDown = React.useMemo(
     () => (params: GridCellParams, event: React.KeyboardEvent<HTMLElement>) => {
@@ -78,6 +73,8 @@ export default function ComboNumberDemo({ onRowCommit, hoursIcons }: ComboNumber
           return newRow;
         }}
         onProcessRowUpdateError={(error) => console.error(error)}
+        // Your design's 16px cell padding (the grid default is 10px); matches cellPaddingX.
+        sx={{ '& .MuiDataGrid-cell': { px: '16px' } }}
         disableVirtualization
       />
     </div>

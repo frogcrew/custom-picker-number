@@ -79,6 +79,11 @@ export interface ComboNumberConfig {
   options: readonly string[];
   /** Allow decimals in typed numbers. Off by default (positive integers only). */
   allowDecimals?: boolean;
+  /**
+   * The grid's horizontal cell padding in view mode, in px. Edit mode uses it so the
+   * text and icon stay in the same place when editing starts. Default 16.
+   */
+  cellPaddingX?: number;
   /** Override the caret icons. Any icon left out keeps its default. */
   icons?: ComboNumberIcons;
 }
@@ -124,6 +129,22 @@ export function isValidComboValue(value: unknown, config: ComboNumberConfig): bo
   }
   return isOption(config, value);
 }
+
+const DEFAULT_CELL_PADDING_X = 16;
+/** The grid gives an editing cell 1px of padding on every side. */
+const EDITING_CELL_PADDING = 1;
+
+/** Caret color in view mode. */
+const VIEW_ICON_COLOR = 'primary.main';
+/** Caret color in edit mode, for both the down (closed) and up (open) icon. */
+const EDIT_ICON_COLOR = 'action.active';
+
+/** Caret button: no hover/ripple background, same size in view and edit mode. */
+const caretButtonSx = {
+  p: 0.25,
+  flexShrink: 0,
+  '&:hover': { backgroundColor: 'transparent' },
+} as const;
 
 const toInputString = (value: unknown): string =>
   value === null || value === undefined ? '' : String(value);
@@ -240,7 +261,8 @@ function ComboViewCell(props: GridRenderCellParams<GridValidRowModel, ComboValue
         disabled={!isEditable}
         onClick={handleCaretClick}
         onDoubleClick={(event) => event.stopPropagation()}
-        sx={{ p: 0.25, flexShrink: 0 }}
+        disableRipple
+        sx={{ ...caretButtonSx, color: VIEW_ICON_COLOR }}
       >
         <ViewIcon fontSize="small" />
       </IconButton>
@@ -258,6 +280,7 @@ function ComboEditCell(props: GridRenderEditCellParams<GridValidRowModel, ComboV
   const { options } = config;
   const apiRef = useGridApiContext();
   const pattern = numberPattern(config);
+  const editInset = (config.cellPaddingX ?? DEFAULT_CELL_PADDING_X) - EDITING_CELL_PADDING;
   const listId = React.useId();
 
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -394,8 +417,8 @@ function ComboEditCell(props: GridRenderEditCellParams<GridValidRowModel, ComboV
         sx={{
           fontSize: 'inherit',
           height: '100%',
-          // 9px + the editing cell's 1px padding = the view cell's 10px, so text doesn't shift
-          '& input': { p: '0 4px 0 9px', textAlign: 'left' },
+          // inset + the editing cell's 1px padding = the view cell's padding, so text doesn't shift
+          '& input': { p: `0 0 0 ${editInset}px`, textAlign: 'left' },
         }}
       />
       <IconButton
@@ -405,7 +428,12 @@ function ComboEditCell(props: GridRenderEditCellParams<GridValidRowModel, ComboV
         onMouseDown={(event) => event.preventDefault()} // keep focus in the input
         onClick={toggleOpen}
         onDoubleClick={(event) => event.stopPropagation()}
-        sx={{ p: 0.25, mr: 1, flexShrink: 0 }}
+        disableRipple
+        sx={{
+          ...caretButtonSx,
+          mr: `${editInset}px`,
+          color: EDIT_ICON_COLOR,
+        }}
       >
         <CaretIcon fontSize="small" />
       </IconButton>

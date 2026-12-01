@@ -1,8 +1,15 @@
 import * as React from 'react';
 import { render, screen, within, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import ComboNumberDemo from './ComboNumberDemo';
-import { parseComboValue, isValidComboValue } from './comboNumberColumn';
+import { DataGridPremium, useGridApiRef, type GridColDef } from '@mui/x-data-grid-premium';
+import {
+  createComboNumberColumn,
+  isValidComboValue,
+  parseComboValue,
+  useComboNumberGridHandlers,
+  type ComboNumberIcons,
+  type ComboValue,
+} from './comboNumberColumn';
 
 class RO { observe() {} unobserve() {} disconnect() {} }
 (globalThis as any).ResizeObserver = RO;
@@ -13,10 +20,49 @@ function cell(rowId: number, field = 'hours') {
   return document.querySelector(`[data-id="${rowId}"] [data-field="${field}"]`) as HTMLElement;
 }
 
-function setup(props: Partial<React.ComponentProps<typeof ComboNumberDemo>> = {}) {
-  const commits: any[] = [];
+// ---------------------------------------------------------------------------
+// Test wrapper: a minimal grid with one stock number column and one combo column
+// ---------------------------------------------------------------------------
+
+type Row = { id: number; quantity: number | null; hours: ComboValue };
+
+const rows: Row[] = [
+  { id: 1, quantity: 3, hours: 120 },
+  { id: 2, quantity: 1, hours: 'TBD' },
+  { id: 3, quantity: null, hours: null },
+];
+
+function TestGrid({ onRowCommit, icons }: { onRowCommit: (row: Row) => void; icons?: ComboNumberIcons }) {
+  const apiRef = useGridApiRef();
+  const { onCellKeyDown } = useComboNumberGridHandlers(apiRef);
+  const columns = React.useMemo<GridColDef<Row>[]>(
+    () => [
+      { field: 'quantity', type: 'number', editable: true },
+      createComboNumberColumn<Row>({ field: 'hours' }, { ...cfg, icons }),
+    ],
+    [icons],
+  );
+  return (
+    <div style={{ height: 320, width: '100%' }}>
+      <DataGridPremium
+        apiRef={apiRef}
+        rows={rows}
+        columns={columns}
+        onCellKeyDown={onCellKeyDown}
+        processRowUpdate={(newRow: Row) => {
+          onRowCommit(newRow);
+          return newRow;
+        }}
+        disableVirtualization
+      />
+    </div>
+  );
+}
+
+function setup(icons?: ComboNumberIcons) {
+  const commits: Row[] = [];
   const user = userEvent.setup();
-  render(<ComboNumberDemo onRowCommit={(r) => commits.push(r)} {...props} />);
+  render(<TestGrid onRowCommit={(r) => commits.push(r)} icons={icons} />);
   return { user, commits };
 }
 
@@ -172,7 +218,7 @@ describe('combo cell interactions', () => {
   it('custom icons are used for view, edit closed and edit open', async () => {
     const make = (name: string) => () => <svg data-testid={name} />;
     const icons = { view: make('view-icon'), editClosed: make('closed-icon'), editOpen: make('open-icon') };
-    const { user } = setup({ hoursIcons: icons });
+    const { user } = setup(icons);
     expect(within(cell(1)).getByTestId('view-icon')).toBeTruthy();
     await user.dblClick(cell(1));
     expect(within(cell(1)).getByTestId('closed-icon')).toBeTruthy();
