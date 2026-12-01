@@ -4,7 +4,8 @@
   "description": "Combo number/dropdown column for MUI X Data Grid Premium v8",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "sync:nocomments": "node scripts/strip-comments.mjs"
   },
   "keywords": [],
   "author": "",

@@ -5,6 +5,9 @@ Built and tested against `@mui/x-data-grid-premium` 8.29, `@mui/material` 7, Rea
 ## Files
 - `comboNumberColumn.tsx`: the column factory, view cell, edit cell and grid handler
 - `ComboNumberDemo.tsx`: example grid with your stock number column beside the combo column
+- `comboNumberColumn.noComments.tsx`: the same code with every comment removed. Generated, don't edit
+  it by hand: change `comboNumberColumn.tsx`, then run `npm run sync:nocomments`.
+  `noComments.sync.test.ts` fails if the two files are out of sync.
 - `comboNumberColumn.test.tsx`: 19 interaction tests (Vitest + Testing Library)
 
 ## Integration
