@@ -77,6 +77,10 @@ export function isValidComboValue(value: unknown, config: ComboNumberConfig): bo
   return isOption(config, value);
 }
 
+export function toBackendValue(value: ComboValue): string {
+  return value === null ? '' : String(value);
+}
+
 const DEFAULT_CELL_PADDING_X = 16;
 const EDITING_CELL_PADDING = 1;
 
@@ -401,8 +405,12 @@ export function createComboNumberColumn<R extends GridValidRowModel = GridValidR
     groupable: false,
     valueFormatter: (value: unknown) =>
       (typeof value === 'number' ? value.toLocaleString() : (value ?? '')) as never,
+    valueGetter: (value) => parseComboValue(value, config),
     valueParser: (value) => parseComboValue(value, config),
-    valueSetter: (value, row) => ({ ...row, [colDef.field]: parseComboValue(value, config) }),
+    valueSetter: (value, row) => ({
+      ...row,
+      [colDef.field]: toBackendValue(parseComboValue(value, config)),
+    }),
     preProcessEditCellProps: (params) => ({
       ...params.props,
       error: !isValidComboValue(parseComboValue(params.props.value, config), config),

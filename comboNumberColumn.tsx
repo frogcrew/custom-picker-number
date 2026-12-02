@@ -17,6 +17,8 @@
  *    mouse click on an option saves and exits. Enter with nothing highlighted
  *    saves the typed number. Escape reverts and exits. Tab saves and moves.
  *  - Backspace/Delete clears (numbers or selected strings).
+ *  - The row always holds a string for the backend ("1200", "TBD", or "" when empty);
+ *    the grid works with the typed value, so numbers still format with commas.
  *
  * All changes commit through the grid's normal edit lifecycle, so
  * processRowUpdate / onProcessRowUpdateError fire exactly as they do for
@@ -128,6 +130,14 @@ export function isValidComboValue(value: unknown, config: ComboNumberConfig): bo
     return Number.isFinite(value) && value >= 0 && (!!config.allowDecimals || Number.isInteger(value));
   }
   return isOption(config, value);
+}
+
+/**
+ * The value as the backend stores it: always a string, '' when empty.
+ * Numbers have no commas (1200 -> "1200"); option strings pass through ("TBD" -> "TBD").
+ */
+export function toBackendValue(value: ComboValue): string {
+  return value === null ? '' : String(value);
 }
 
 const DEFAULT_CELL_PADDING_X = 16;
@@ -491,8 +501,13 @@ export function createComboNumberColumn<R extends GridValidRowModel = GridValidR
     groupable: false,
     valueFormatter: (value: unknown) =>
       (typeof value === 'number' ? value.toLocaleString() : (value ?? '')) as never,
+    // The row holds the backend string; the grid works with the typed value (number or option).
+    valueGetter: (value) => parseComboValue(value, config), // row "1200" -> grid 1200 (shows 1,200)
     valueParser: (value) => parseComboValue(value, config),
-    valueSetter: (value, row) => ({ ...row, [colDef.field]: parseComboValue(value, config) }),
+    valueSetter: (value, row) => ({
+      ...row,
+      [colDef.field]: toBackendValue(parseComboValue(value, config)), // grid 1200 -> row "1200"
+    }),
     preProcessEditCellProps: (params) => ({
       ...params.props,
       error: !isValidComboValue(parseComboValue(params.props.value, config), config),

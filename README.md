@@ -8,7 +8,7 @@ Built and tested against `@mui/x-data-grid-premium` 8.29, `@mui/material` 7, Rea
 - `comboNumberColumn.noComments.tsx`: the same code with every comment removed. Generated, don't edit
   it by hand: change `comboNumberColumn.tsx`, then run `npm run sync:nocomments`.
   `noComments.sync.test.ts` fails if the two files are out of sync.
-- `comboNumberColumn.test.tsx`: 19 interaction tests (Vitest + Testing Library)
+- `comboNumberColumn.test.tsx`: 21 tests (Vitest + Testing Library)
 
 ## Integration
 ```tsx
@@ -31,6 +31,10 @@ const columns = [
 - Anything you pass in the first argument (header, width, renderHeader, valueSetter, etc.)
   overrides the defaults. `renderCell` / `renderEditCell` are owned by the factory.
 - Commits go through `processRowUpdate` like the stock number columns.
+- **Backend values are strings.** The row always holds a string: `"1200"` (no commas), an option
+  like `"TBD"`, or `""` when the cell is emptied. Rows loaded with `"1200"` (or a plain number)
+  display as the number `1,200`. The column's `valueGetter` / `valueSetter` do this, so don't pass
+  your own. `toBackendValue(value)` is exported if you need the same conversion elsewhere.
 - Defaults: sorting, filtering, aggregation and grouping off.
 
 ### Icons

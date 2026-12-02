@@ -6,6 +6,7 @@ import {
   createComboNumberColumn,
   isValidComboValue,
   parseComboValue,
+  toBackendValue,
   useComboNumberGridHandlers,
   type ComboNumberIcons,
   type ComboValue,
@@ -30,6 +31,7 @@ const rows: Row[] = [
   { id: 1, quantity: 3, hours: 120 },
   { id: 2, quantity: 1, hours: 'TBD' },
   { id: 3, quantity: null, hours: null },
+  { id: 4, quantity: null, hours: '1200' }, // as the backend sends it
 ];
 
 function TestGrid({ onRowCommit, icons }: { onRowCommit: (row: Row) => void; icons?: ComboNumberIcons }) {
@@ -77,6 +79,14 @@ describe('parse/validate', () => {
     expect(isValidComboValue(-1, cfg)).toBe(false);
     expect(isValidComboValue('N/A', cfg)).toBe(true);
   });
+
+  it('converts to the backend string', () => {
+    expect(toBackendValue(1200)).toBe('1200');
+    expect(toBackendValue(1.5)).toBe('1.5');
+    expect(toBackendValue('TBD')).toBe('TBD');
+    expect(toBackendValue(null)).toBe('');
+    expect(parseComboValue('', cfg)).toBe(null); // '' from the backend shows as an empty cell
+  });
 });
 
 describe('combo cell interactions', () => {
@@ -107,7 +117,7 @@ describe('combo cell interactions', () => {
     const input = within(cell(1)).getByRole('combobox') as HTMLInputElement;
     expect(input.value).toBe('7');
     await user.keyboard('5{Enter}');
-    await waitFor(() => expect(commits.at(-1)?.hours).toBe(75));
+    await waitFor(() => expect(commits.at(-1)?.hours).toBe('75'));
   });
 
   it('typing a letter in view mode is ignored', async () => {
@@ -160,28 +170,28 @@ describe('combo cell interactions', () => {
     await user.keyboard('42');
     expect(screen.getAllByRole('option')).toHaveLength(3); // not filtered
     await user.keyboard('{Enter}');
-    await waitFor(() => expect(commits.at(-1)?.hours).toBe(42));
+    await waitFor(() => expect(commits.at(-1)?.hours).toBe('42'));
   });
 
   it('digit replaces a selected string', async () => {
     const { user, commits } = setup();
     await user.dblClick(cell(2));
     await user.keyboard('8{Enter}');
-    await waitFor(() => expect(commits.at(-1)?.hours).toBe(8));
+    await waitFor(() => expect(commits.at(-1)?.hours).toBe('8'));
   });
 
   it('Backspace clears a selected string', async () => {
     const { user, commits } = setup();
     await user.dblClick(cell(2));
     await user.keyboard('{Backspace}{Enter}');
-    await waitFor(() => expect(commits.at(-1)?.hours).toBe(null));
+    await waitFor(() => expect(commits.at(-1)?.hours).toBe(''));
   });
 
   it('Delete in view mode clears the cell', async () => {
     const { user, commits } = setup();
     await user.click(cell(1));
     await user.keyboard('{Delete}{Enter}');
-    await waitFor(() => expect(commits.at(-1)?.hours).toBe(null));
+    await waitFor(() => expect(commits.at(-1)?.hours).toBe(''));
   });
 
   it('Escape reverts and exits, even with the list open', async () => {
@@ -199,7 +209,7 @@ describe('combo cell interactions', () => {
     const { user, commits } = setup();
     await user.dblClick(cell(3));
     await user.keyboard('5{Tab}');
-    await waitFor(() => expect(commits.at(-1)?.hours).toBe(5));
+    await waitFor(() => expect(commits.at(-1)?.hours).toBe('5'));
   });
 
   it('edit-mode caret flips between ExpandMore (closed) and ExpandLess (open)', async () => {
@@ -226,6 +236,16 @@ describe('combo cell interactions', () => {
     expect(within(cell(1)).getByTestId('open-icon')).toBeTruthy();
     await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
     expect(within(cell(1)).getByTestId('closed-icon')).toBeTruthy();
+  });
+
+  it('backend strings show as typed numbers and save back as strings', async () => {
+    const { user, commits } = setup();
+    expect(cell(4).textContent).toContain('1,200');
+    await user.dblClick(cell(4));
+    const input = within(cell(4)).getByRole('combobox') as HTMLInputElement;
+    expect(input.value).toBe('1200');
+    await user.keyboard('5{Enter}');
+    await waitFor(() => expect(commits.at(-1)?.hours).toBe('12005'));
   });
 
   it('stock number column still behaves the same', async () => {
